@@ -1,0 +1,32 @@
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: cleanup
+spec:
+  description: This task cleans up the workspace after a pipeline run finishes
+  workspaces:
+    - name: shared-workspace
+  steps:
+    - name: clean
+      image: alpine:latest
+      script: |
+        echo "Cleaning up workspace..."
+        rm -rf $(workspaces.shared-workspace.path)/*
+---
+apiVersion: tekton.dev/v1beta1
+kind: Task
+metadata:
+  name: nose-test
+spec:
+  description: This task runs unit tests using the nose framework
+  workspaces:
+    - name: shared-workspace
+  steps:
+    - name: run-tests
+      image: python:3.9-slim
+      workingDir: $(workspaces.shared-workspace.path)
+      script: |
+        pip install --upgrade pip
+        if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+        pip install nose flake8
+        nosetests
